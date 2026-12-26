@@ -1,220 +1,91 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Twiggy Genie</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 16px; background: #f4f4f9; color: #222; }
-        .layout { display: grid; grid-template-columns: 1.5fr 1fr 0.9fr; gap: 16px; align-items: start; }
-        .panel { background: #fff; padding: 14px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
-        #restaurants, #menu { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-        .card { background: #fafafa; border: 1px solid #eee; padding: 10px; border-radius: 8px; width: 190px; cursor: pointer; }
-        .card:hover { border-color: #ff5722; }
-        .closed { opacity: 0.55; }
-        button { background: #ff5722; color: #fff; border: none; padding: 7px 11px; border-radius: 5px; cursor: pointer; margin-top: 6px; }
-        .order-btn { background: #2e7d32; width: 100%; font-weight: bold; }
-        .clear-btn { background: #666; width: 100%; }
-        .chat-box { height: 340px; overflow-y: auto; border: 1px solid #eee; padding: 10px; border-radius: 8px; background: #fcfcfc; margin-bottom: 8px; }
-        .msg { margin-bottom: 10px; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
-        .user { background: #e3f2fd; text-align: right; }
-        .bot { background: #f1f8e9; }
-        .tool-trace { font-family: monospace; font-size: 11px; color: #555; background: #eee; padding: 4px 6px; border-radius: 4px; margin-top: 4px; }
-        .cart-item { display: flex; justify-content: space-between; border-bottom: 1px solid #eee; padding: 6px 0; font-size: 14px; }
-        .chat-input { display: flex; gap: 6px; }
-        .chat-input input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 5px; }
-        #status { margin-top: 8px; font-size: 13px; padding: 8px; border-radius: 5px; display: none; }
-        .ok { background: #e8f5e9; color: #2e7d32; }
-        .err { background: #ffebee; color: #c62828; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twiggy Genie</title>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Hind:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h2>Twiggy Genie — Safe AI Food Ordering</h2>
-    <div class="layout">
-        <!-- Left: Restaurants & Menu -->
-        <div class="panel">
-            <h3>Restaurants</h3>
-            <div id="restaurants">Loading...</div>
-            <h3 id="menu-title" style="display:none;">Menu</h3>
-            <div id="menu"></div>
-        </div>
+  <header>
+    <h1>Twiggy Genie</h1>
+    <span id="who">Guest</span>
+    <button id="auth-btn">Log in / Sign up</button>
+  </header>
 
-        <!-- Middle: Genie Chat + Tool Calls -->
-        <div class="panel">
-            <h3>Genie Assistant (with Tool Trace)</h3>
-            <div id="chat-box" class="chat-box">
-                <div class="msg bot">Hi! Try: <i>"spicy veg under 300"</i>, <i>"make it two"</i>, or <i>"checkout"</i>.</div>
-            </div>
-            <div class="chat-input">
-                <input id="chat-msg" type="text" placeholder="Ask Genie..." onkeydown="if(event.key==='Enter') sendChat()" />
-                <button onclick="sendChat()">Send</button>
-            </div>
-        </div>
+  <main>
+    <section class="panel">
+      <h2>Restaurants</h2>
+      <div class="filters">
+        <input id="f-text" type="search" placeholder="Cuisine or name" aria-label="Cuisine or name">
+        <select id="f-rating" aria-label="Minimum rating"><option value="0">Any rating</option><option value="4">4+ stars</option><option value="4.5">4.5+ stars</option></select>
+        <select id="f-eta" aria-label="Delivery time"><option value="999">Any time</option><option value="30">Within 30 min</option><option value="45">Within 45 min</option></select>
+        <label><input id="f-open" type="checkbox" checked> Open now</label>
+      </div>
+      <div id="restaurants" class="list">Loading…</div>
+      <h2 id="menu-title">Menu</h2>
+      <div class="filters">
+        <label><input id="f-veg" type="checkbox"> Veg only</label>
+        <input id="f-price" type="number" min="0" placeholder="Max ₹" aria-label="Maximum price">
+      </div>
+      <div id="menu" class="list">Choose a restaurant to see its dishes.</div>
+    </section>
 
-        <!-- Right: Live Cart -->
-        <div class="panel">
-            <h3>Live Cart</h3>
-            <div id="cart-items">Your cart is empty.</div>
-            <p id="cart-total" style="font-weight:bold;"></p>
-            <button class="order-btn" onclick="previewAndOrder()">Preview & Place Order</button>
-            <button class="clear-btn" onclick="clearCart()">Clear Cart</button>
-            <div id="status"></div>
-        </div>
-    </div>
+    <section class="panel">
+      <h2>Ask Genie</h2>
+      <div id="chat" aria-live="polite"></div>
+      <div id="chips" class="filters"></div>
+      <form id="chat-form">
+        <input id="chat-msg" placeholder="Spicy veg under ₹300" aria-label="Message" autocomplete="off">
+        <button type="button" id="mic">Speak</button>
+        <button>Send</button>
+      </form>
+      <label><input type="checkbox" id="speak"> Read replies aloud</label>
+    </section>
 
-    <script>
-        let confirmationId = null;
+    <aside class="panel">
+      <h2>Your cart</h2>
+      <div id="cart">Your cart is empty.</div>
+      <p id="total"></p>
+      <progress id="budget" max="500" value="0" hidden></progress>
+      <button id="preview" class="wide">Preview order</button>
+      <button id="clear" class="wide quiet">Clear cart</button>
+      <p id="status" role="status"></p>
+      <div id="tracker" hidden>
+        <h2>Order status</h2>
+        <ol id="steps"></ol>
+        <button id="cancel" class="quiet">Cancel order</button>
+      </div>
+    </aside>
+  </main>
 
-        function loadRestaurants() {
-            fetch('/restaurants')
-                .then(r => r.json())
-                .then(data => {
-                    const el = document.getElementById('restaurants');
-                    el.innerHTML = '';
-                    data.forEach(item => {
-                        const c = document.createElement('div');
-                        c.className = 'card' + (item.is_open ? '' : ' closed');
-                        c.innerHTML = `<strong>${item.name}</strong><br><small>${item.cuisine || ''} · ⭐${item.rating} · ~${item.eta_minutes} min ${item.is_open ? '' : '(Closed)'}</small>`;
-                        c.onclick = () => loadMenu(item.id, item.name);
-                        el.appendChild(c);
-                    });
-                });
-        }
+  <dialog id="confirm">
+    <h2>Confirm your order</h2>
+    <p id="confirm-text"></p>
+    <label id="high" hidden><input type="checkbox" id="high-ok"> This is above ₹2,000. I still want it.</label>
+    <button id="yes">Yes, place order</button>
+    <button id="no" class="quiet">Go back</button>
+  </dialog>
 
-        function loadMenu(id, name) {
-            document.getElementById('menu-title').style.display = 'block';
-            document.getElementById('menu-title').innerText = `Menu - ${name}`;
-            const el = document.getElementById('menu');
-            el.innerHTML = 'Loading...';
-            fetch(`/restaurants/${id}/menu`)
-                .then(r => r.json())
-                .then(dishes => {
-                    el.innerHTML = '';
-                    dishes.forEach(d => {
-                        const c = document.createElement('div');
-                        c.className = 'card';
-                        const badge = d.is_safe_for_user ? '' : `<div style="color:#c62828;font-size:11px;">${d.blocked_reason}</div>`;
-                        c.innerHTML = `<strong>${d.name}</strong><br><small>₹${d.price} · ${d.diet}</small>${badge}<br><button onclick="addToCart('${d.id}')">Add to Cart</button>`;
-                        el.appendChild(c);
-                    });
-                });
-        }
+  <dialog id="auth">
+    <form id="auth-form">
+      <h2>Your account</h2>
+      <input name="email" type="email" placeholder="Email" required>
+      <input name="password" type="password" placeholder="Password" minlength="6" required>
+      <details>
+        <summary>Profile (needed for sign up)</summary>
+        <input name="address" placeholder="Delivery address">
+        <select name="diet"><option value="veg">Veg</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Non-veg</option></select>
+        <input name="allergens" placeholder="Allergies, e.g. peanut, dairy">
+        <input name="budget" type="number" min="50" value="500" aria-label="Default budget">
+      </details>
+      <button value="login">Log in</button>
+      <button value="signup">Sign up</button>
+      <button type="button" id="auth-close" class="quiet">Close</button>
+    </form>
+  </dialog>
 
-        function addToCart(itemId) {
-            fetch('/cart', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({item_id: itemId, qty: 1})
-            })
-            .then(async r => {
-                const d = await r.json();
-                if (!r.ok) return showStatus(d.error, false);
-                showStatus('Added to cart!', true);
-                loadCart();
-            });
-        }
-
-        function loadCart() {
-            fetch('/cart/demo_user')
-                .then(r => r.json())
-                .then(cart => renderCart(cart));
-        }
-
-        function renderCart(cart) {
-            const el = document.getElementById('cart-items');
-            const tot = document.getElementById('cart-total');
-            if (!cart || !cart.length) {
-                el.innerText = 'Your cart is empty.';
-                tot.innerText = '';
-                return;
-            }
-            let sum = 0;
-            el.innerHTML = '';
-            cart.forEach(i => {
-                const qty = i.qty || 1;
-                sum += i.price * qty;
-                el.innerHTML += `<div class="cart-item"><span>${i.name} x${qty}</span><span>₹${i.price * qty}</span></div>`;
-            });
-            tot.innerText = `Subtotal: ₹${sum}`;
-        }
-
-        function clearCart() {
-            fetch('/cart/clear/demo_user', {method: 'POST'}).then(() => {
-                confirmationId = null;
-                renderCart([]);
-                showStatus('Cart cleared.', true);
-            });
-        }
-
-        function previewAndOrder() {
-            if (!confirmationId) {
-                fetch('/preview_order', {method: 'POST'})
-                    .then(async r => {
-                        const d = await r.json();
-                        if (!r.ok) return showStatus(d.error, false);
-                        confirmationId = d.confirmation_id;
-                        showStatus(`Preview ready! Total: ₹${d.total}. Click again to CONFIRM (${confirmationId}).`, true);
-                    });
-            } else {
-                fetch('/order', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({confirmation_id: confirmationId, high_value_confirmed: true})
-                })
-                .then(async r => {
-                    const d = await r.json();
-                    confirmationId = null;
-                    if (!r.ok) return showStatus(d.error, false);
-                    showStatus(`Order Confirmed! ID: ${d.order.order_id} (${d.order.status})`, true);
-                    loadCart();
-                });
-            }
-        }
-
-        function sendChat() {
-            const inp = document.getElementById('chat-msg');
-            const text = inp.value.trim();
-            if (!text) return;
-            inp.value = '';
-            appendMsg(text, 'user');
-            fetch('/api/chat', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({message: text})
-            })
-            .then(r => r.json())
-            .then(d => {
-                appendMsg(d.reply, 'bot', d.tool_calls);
-                if (d.cart && d.cart.items) renderCart(d.cart.items);
-            });
-        }
-
-        function appendMsg(text, cls, tools) {
-            const box = document.getElementById('chat-box');
-            const div = document.createElement('div');
-            div.className = 'msg ' + cls;
-            div.innerText = text;
-            if (tools && tools.length) {
-                tools.forEach(t => {
-                    const tr = document.createElement('div');
-                    tr.className = 'tool-trace';
-                    tr.innerText = `tool: ${t.tool}(${JSON.stringify(t.args)})`;
-                    div.appendChild(tr);
-                });
-            }
-            box.appendChild(div);
-            box.scrollTop = box.scrollHeight;
-        }
-
-        function showStatus(msg, ok) {
-            const s = document.getElementById('status');
-            s.style.display = 'block';
-            s.className = ok ? 'ok' : 'err';
-            s.innerText = msg;
-        }
-
-        loadRestaurants();
-        loadCart();
-    </script>
+  <script src="app.js"></script>
 </body>
 </html>
