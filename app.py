@@ -747,5 +747,17 @@ def genie_chat():
         "cart": tool_view_cart(token),
     })
 
+@app.route("/auth/signup", methods=["POST"])
+def auth_signup():
+    data = request.get_json()
+    #  user save 
+    return jsonify({"message": "Signup successful", "user": data}), 200
+
+@app.route("/auth/login", methods=["POST"])
+def auth_login():
+    data = request.get_json()
+    # user verify 
+    return jsonify({"message": "Login successful", "user": data}), 200
+
 if __name__ == "__main__":
     app.run(debug=True)
